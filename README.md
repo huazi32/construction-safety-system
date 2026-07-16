@@ -1,31 +1,45 @@
-<<<<<<< HEAD
 # 施工工地人员安全规范监管系统
 
-这是一个面向施工现场答辩展示的安全监管系统，当前重点聚焦在“施工人员识别 + 安全帽佩戴识别”。
+本项目面向施工现场安全监管场景，核心目标是对现场人员与安全帽佩戴情况进行识别、统计与告警，适合作为课程设计、毕业设计和答辩演示项目。
 
 ## 项目亮点
 
-- 只关注人与安全帽，逻辑更清晰，答辩更容易讲明白。
-- 支持上传现场图片，自动识别人员数量和安全帽佩戴情况。
-- 结果页只保留核心指标：总人数、已戴安全帽人数、未戴安全帽人数、合规率、告警。
-- 已接入 SQLite，巡检记录可以直接保存和回看。
-- 支持 YOLO 模型训练，训练完成后自动替换到 `models/ppe_yolo.pt`。
+- 聚焦两个核心目标：`person` 和 `helmet`
+- 支持图片上传后自动检测人员数量与安全帽佩戴情况
+- 自动生成合规率、未佩戴人数、告警信息等监管结果
+- 提供 Web 可视化界面，适合现场演示
+- 支持 YOLO 模型训练、推理与结果落库
+- 内置答辩材料与演讲稿，便于项目展示
 
-## 答辩版口径
+## 技术栈
 
-你可以直接这样介绍：
+- 后端：FastAPI
+- 前端：HTML、CSS、JavaScript
+- 数据库：SQLite
+- 检测模型：YOLOv8
+- 训练框架：Ultralytics
 
-- 本项目用于施工现场人员安全规范监管。
-- 系统先识别施工人员，再根据头部区域判断安全帽佩戴情况。
-- 对外只展示“人”和“安全帽”两个重点，减少干扰项。
-- 训练数据也可以裁剪成 `person` 和 `helmet` 两类，更符合当前演示目标。
+## 目录结构
+
+```text
+construction-safety-system/
+  app/                 FastAPI 主程序与业务逻辑
+  data/                运行数据目录
+  models/              模型目录
+  reports/             答辩文档、讲稿、PPT 内容
+  scripts/             环境安装、训练、启动脚本
+  tests/               测试文件
+  requirements.txt
+  requirements-ml.txt
+```
 
 ## 环境准备
 
-- Windows 10/11
-- Conda
+推荐环境：
+
+- Windows 10 或 Windows 11
 - Python 3.11
-- 推荐环境：`site-safety`
+- Conda 虚拟环境 `site-safety`
 
 安装依赖：
 
@@ -37,46 +51,48 @@ pip install -r requirements-ml.txt
 
 ## 数据集准备
 
-如果你已经下载好了 SFCHD 数据集，直接执行：
+如果已经下载好 SFCHD 数据集，可执行：
 
 ```powershell
 cd D:\xiangmu\construction-safety-system
 python .\scripts\prepare_sfchd.py --class-mode helmet-person --reset-prepared
 ```
 
-这一步会把数据整理成 2 类：
+该步骤会将训练任务聚焦为两类：
 
 - `person`
 - `helmet`
 
-生成的训练配置文件是：
+生成的数据配置文件为：
 
 ```text
 datasets/sfchd/sfchd_helmet_person.yaml
 ```
 
-## 训练模型
+## 模型训练
 
-推荐直接用专门的训练脚本：
+推荐使用项目内置训练脚本：
 
 ```powershell
 cd D:\xiangmu\construction-safety-system
 powershell -ExecutionPolicy Bypass -File .\scripts\start_helmet_person_train.ps1
 ```
 
-如果你想手动训练，也可以直接运行：
+也可以手动执行训练：
 
 ```powershell
 python .\scripts\train_yolo.py --data .\datasets\sfchd\sfchd_helmet_person.yaml --model yolov8n.pt --preset fast --device 0 --name gpu_helmet_person_fast512
 ```
 
-训练完成后，系统默认直接使用最佳权重：
+训练完成后的最佳权重路径通常为：
 
 ```text
 runs/gpu_helmet_person_fast512/weights/best.pt
 ```
 
 ## 启动系统
+
+执行启动脚本：
 
 ```powershell
 cd D:\xiangmu\construction-safety-system
@@ -89,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_app.ps1
 http://127.0.0.1:8000
 ```
 
-如果 8000 端口已被占用：
+如果 8000 端口已被占用，可执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start_app.ps1 -ForceRestart
@@ -97,36 +113,33 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_app.ps1 -ForceRestart
 
 ## 关键接口
 
-- `/health`：查看模型加载状态
-- `/api/analyze`：上传图片并分析
-- `/api/dashboard`：查看统计面板
-- `/api/rules`：查看当前规则
+- `/health`：检查服务与模型加载状态
+- `/api/analyze`：上传图片并执行检测分析
+- `/api/dashboard`：查看监管统计结果
+- `/api/rules`：查看当前监管规则
 
-## 项目结构
+## 当前识别重点
 
-```text
-construction-safety-system/
-  app/
-  datasets/
-  logs/
-  models/
-  scripts/
-  requirements.txt
-  requirements-ml.txt
-```
-
-## 现在的识别重点
-
-- 人员识别
-- 安全帽佩戴识别
-- 未戴安全帽告警
+- 施工人员识别
+- 安全帽识别
+- 未佩戴安全帽告警
 
 ## 运行建议
 
-- 答辩演示时优先上传清晰、人数不太多的现场图片。
-- 如果模型还没训练好，系统会自动回退到 mock 模式，不会直接报死。
-- 训练过程日志可看 `logs/` 目录。
-=======
-# construction-safety-system
-施工工地人员安全规范监管系统
->>>>>>> faa254d22c933a3f99e395d4f323b7a2342464ce
+- 答辩演示时优先使用清晰、人员数量适中的工地图像
+- 若模型未训练完成，系统可回退到 mock 模式，避免页面直接报错
+- 训练日志可在 `logs/` 目录下查看
+- 答辩材料位于 `reports/` 目录，可直接用于整理 PPT 和讲稿
+
+## 说明
+
+为避免仓库体积过大，以下内容默认不会上传到 GitHub：
+
+- 数据集文件
+- 训练输出目录
+- 日志文件
+- 上传图片
+- 模型权重
+- 本地数据库
+
+如需完整复现实验，请在本地重新下载数据集并训练模型。
