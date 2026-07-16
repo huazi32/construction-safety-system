@@ -1,0 +1,1 @@
+"""Construction safety supervision system."""
